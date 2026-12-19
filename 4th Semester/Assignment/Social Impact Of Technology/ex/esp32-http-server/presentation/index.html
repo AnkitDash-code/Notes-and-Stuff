@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Poseidon - Water Monitoring System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <style>
+      /* --- CORE STYLES --- */
+      :root {
+        --font-sans: 'Archivo', sans-serif;
+        --font-mono: 'Space Mono', monospace;
+        --draft-black: #111111;
+        --draft-gray: #F0F2F5;
+        --blueprint-500: #0284c7; 
+        --blueprint-600: #0369a1;
+        --signal-red: #DC2626;
+        --signal-green: #16A34A;
+        --signal-amber: #D97706;
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background-color: var(--draft-gray);
+        background-image:
+          linear-gradient(rgba(17, 17, 17, 0.03) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(17, 17, 17, 0.03) 1px, transparent 1px);
+        background-size: 20px 20px;
+        background-attachment: fixed;
+        color: var(--draft-black);
+        font-family: var(--font-sans);
+        min-height: 100vh;
+        overflow: hidden;
+      }
+
+      /* --- ANIMATIONS --- */
+      @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(30px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      
+      @keyframes float {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-8px); }
+      }
+
+      /* Staggered Entrance Classes */
+      .slide.active .stagger-1 { animation: fadeInUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both; }
+      .slide.active .stagger-2 { animation: fadeInUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s both; }
+      .slide.active .stagger-3 { animation: fadeInUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s both; }
+      .slide.active .stagger-4 { animation: fadeInUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s both; }
+      
+      .floating { animation: float 4s ease-in-out infinite; }
+
+      /* --- DECK LAYOUT --- */
+      .deck {
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        height: 100vh;
+      }
+
+      .deck-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 24px;
+        border-bottom: 2px solid var(--draft-black);
+        background: #fff;
+        z-index: 100;
+      }
+
+      .deck-brand { display: flex; align-items: center; gap: 12px; }
+      .brand-chip { border: 2px solid var(--draft-black); padding: 6px 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .12em; background: var(--blueprint-500); color: white;}
+      .brand-title { font-family: var(--font-mono); font-size: 12px; text-transform: uppercase; letter-spacing: .2em; color: #6B7280; }
+      .deck-status { display: flex; align-items: center; gap: 16px; font-family: var(--font-mono); font-size: 12px; text-transform: uppercase; letter-spacing: .16em; }
+      .deck-progress { border: 2px solid var(--draft-black); padding: 6px 10px; }
+
+      /* --- SLIDE MECHANICS --- */
+      .slides { position: relative; height: 100%; overflow: hidden; }
+      .slide {
+        position: absolute; inset: 0; opacity: 0;
+        transform: translateY(30px) scale(0.98);
+        transition: opacity 500ms ease, transform 500ms ease;
+        pointer-events: none; display: flex; align-items: center; justify-content: center;
+      }
+      .slide.active { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+      .slide-content { max-width: 1200px; width: 100%; padding: 30px 6vw 24px; }
+      .slide.compact .slide-content { padding: 22px 5vw 18px; }
+
+      /* --- TYPOGRAPHY & ELEMENTS --- */
+      .handoff { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: .18em; color: var(--blueprint-500); border: 2px solid var(--draft-black); display: inline-block; padding: 6px 10px; margin-bottom: 14px; background: #fff; }
+      .eyebrow { font-family: var(--font-mono); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .18em; color: #6B7280; margin-bottom: 6px; }
+      h1 { font-weight: 900; text-transform: uppercase; letter-spacing: .02em; color: var(--draft-black); margin-bottom: 1rem; font-size: 2.8rem; }
+      h2 { font-weight: 800; margin-bottom: 0.5rem; font-size: 1.8rem; }
+      .lead { font-size: 1.25rem; line-height: 1.6; color: #4B5563; margin-bottom: 2rem; }
+      .section-header { margin-bottom: 1.5rem; }
+      .section-tag { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: #6B7280; }
+      .hint { text-align: center; margin-top: 30px; font-family: var(--font-mono); font-size: 12px; color: #9CA3AF; }
+
+      /* --- GRIDS & CARDS --- */
+      .grid { display: grid; gap: 20px; margin-top: 20px; }
+      .grid.two { grid-template-columns: 1fr 1fr; }
+      .grid.three { grid-template-columns: 1fr 1fr 1fr; }
+      
+      .card, .meta-card, .metric-card { background: #fff; border: 2px solid var(--draft-black); padding: 24px; transition: transform 0.3s ease; }
+      .card:hover { transform: translateY(-4px); }
+      .meta-card { flex: 1; padding: 16px;}
+      .card.emphasis { border-width: 4px; border-color: var(--blueprint-600); }
+      .card h3 { margin-top: 0; font-size: 1.2rem; border-bottom: 1px solid #E5E7EB; padding-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+      .card ul { padding-left: 20px; margin-bottom: 0; color: #4B5563; line-height: 1.5; }
+
+      .hero-meta { display: flex; gap: 20px; margin-top: 2rem; }
+      .meta-title, .metric-label { font-family: var(--font-mono); font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: #6B7280; margin-bottom: 8px; }
+      .meta-value { font-weight: 700; font-size: 1.1rem; }
+      
+      /* --- TEAM GRID --- */
+      .team-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 20px; }
+      .team-member { background: #fff; border: 1px solid var(--draft-black); padding: 8px 12px; font-family: var(--font-mono); font-size: 12px; display: flex; justify-content: space-between;}
+      .team-lead { background: var(--blueprint-500); color: white; border-color: var(--blueprint-600); font-weight: bold;}
+
+      /* --- FLOWCHARTS & DIAGRAMS --- */
+      .flowchart { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-top: 25px; }
+      .flow-node { background: white; border: 2px solid var(--draft-black); padding: 16px; flex: 1; text-align: center; box-shadow: 4px 4px 0px rgba(0,0,0,0.1); }
+      .flow-node h4 { margin: 0 0 8px 0; font-family: var(--font-mono); font-size: 13px; color: var(--blueprint-600); }
+      .flow-node p { font-size: 13px; margin: 0; color: #4B5563; }
+      .flow-arrow { font-size: 24px; color: var(--draft-black); font-weight: bold; }
+
+      .er-lanes { display: grid; gap: 12px; margin-top: 14px; }
+      .er-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
+      .er-box { border: 2px solid var(--draft-black); background: #fff; min-width: 140px; padding: 10px 12px; text-align: center; font-family: var(--font-mono); font-size: 12px; box-shadow: 3px 3px 0px rgba(17, 17, 17, 0.08); }
+      .er-box.emphasis { background: #e0f2fe; border-color: var(--blueprint-600); font-weight: bold;}
+      .er-box.action { background: #fef08a; border-color: #d97706; }
+
+      /* --- SIMULATION CANVAS & IMAGES --- */
+      .sim-frame { margin-top: 20px; background: #0f172a; border: 4px solid var(--draft-black); position: relative; overflow: hidden; display: flex; flex-direction: column; border-radius: 8px; box-shadow: 6px 6px 0px rgba(0,0,0,0.15);}
+      .sim-caption { background: var(--draft-black); color: #fff; padding: 8px 16px; font-size: 12px; font-family: var(--font-mono); text-align: center; }
+
+      .image-display-card { display: flex; align-items: center; justify-content: center; background: #fff; padding: 10px; border: 2px solid var(--draft-black); border-radius: 8px; box-shadow: 4px 4px 0px rgba(0,0,0,0.1); overflow: hidden; height: 100%; min-height: 350px;}
+      .image-display-card img { max-width: 100%; max-height: 400px; object-fit: contain; border-radius: 4px; }
+
+      code { background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono); font-size: 0.9em; color: var(--blueprint-600);}
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <!-- TOP NAVIGATION BAR -->
+      <div class="deck-top">
+        <div class="deck-brand">
+          <div class="brand-chip">CAPSTONE 2026</div>
+          <div class="brand-title">Engineering Project Evaluation</div>
+        </div>
+        <div class="deck-status">
+          <span id="slideTitle">1 / Overview</span>
+          <div class="deck-progress"><span id="slideIndex">1</span>/<span id="slideTotal">8</span></div>
+        </div>
+      </div>
+
+      <!-- SLIDES CONTAINER -->
+      <div class="slides">
+
+        <!-- SLIDE 1: HERO / TITLE -->
+        <section class="slide active" data-title="Overview">
+          <div class="slide-content">
+            <div class="eyebrow stagger-1">Project Showcase</div>
+            <h1 class="stagger-1">Poseidon</h1>
+            <h2 class="stagger-2" style="color: var(--blueprint-500); margin-top: -10px; margin-bottom: 20px;">IoT-Based Smart Water Tank & Consumption Monitoring System</h2>
+            <p class="lead stagger-3">
+              An autonomous Edge-computing platform designed to prevent water wastage, eliminate dry-running pump damage, and provide facility managers with real-time AI-assisted consumption telemetry.
+            </p>
+            
+            <div class="eyebrow stagger-4" style="margin-top: 30px;">Team 2 Roster</div>
+            <div class="team-grid stagger-4">
+              <div class="team-member team-lead"><span>24BCS016</span><span>ANKIT DASH (Lead)</span></div>
+              <div class="team-member"><span>24BCS001</span><span>AAKASH PATHRIKAR</span></div>
+              <div class="team-member"><span>24BCS026</span><span>AYUSH YADAV</span></div>
+              <div class="team-member"><span>24BCS077</span><span>MOKSHENDRA PATIL</span></div>
+              <div class="team-member"><span>24BCS079</span><span>MUKESH</span></div>
+              <div class="team-member"><span>24BCS138</span><span>SHINDE DARSHAN R.</span></div>
+              <div class="team-member"><span>24BCS091</span><span>NISHIT RAHUL RANE</span></div>
+              <div class="team-member"><span>24BCS017</span><span>ANKIT GUPTA</span></div>
+              <div class="team-member"><span>24BCS042</span><span>GOUTAM RAJ</span></div>
+            </div>
+
+            <div class="hint stagger-4">Press Space or Arrow Keys to navigate</div>
+          </div>
+        </section>
+
+        <!-- SLIDE 2: THE PROBLEM -->
+        <section class="slide" data-title="The Problem">
+          <div class="slide-content">
+            <div class="handoff stagger-1">Why this project is critical for campus infrastructure</div>
+            <div class="section-header stagger-1">
+              <div class="section-tag">01 / Background</div>
+              <h2>The Cost of Inefficient Water Management</h2>
+              <p>Traditional overhead tanks rely on manual observation or mechanical floats, leading to massive resource leaks.</p>
+            </div>
+            
+            <div class="grid three">
+              <div class="card emphasis stagger-2" style="border-color: var(--signal-red);">
+                <h3 style="color: var(--signal-red);"><i class="fa-solid fa-droplet-slash"></i> Water Wastage</h3>
+                <p>Unmonitored tanks frequently overflow before a pump is manually shut off, leading to massive daily losses of clean, treated drinking water.</p>
+              </div>
+              <div class="card emphasis stagger-3" style="border-color: var(--signal-amber);">
+                <h3 style="color: var(--signal-amber);"><i class="fa-solid fa-bolt"></i> Energy Inefficiency</h3>
+                <p>Running high-voltage water pumps dry (when reservoirs are empty) or running them longer than necessary wastes expensive electricity and destroys motor mechanics.</p>
+              </div>
+              <div class="card emphasis stagger-4" style="border-color: var(--draft-black);">
+                <h3><i class="fa-solid fa-chart-line"></i> Lack of Data</h3>
+                <p>Facility managers operate blind. There is zero real-time insight into daily consumption rates, making it impossible to detect hidden pipeline leaks.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 3: SOCIAL IMPACT & SDGs (EXPANDED) -->
+        <section class="slide" data-title="Social Impact & SDGs">
+          <div class="slide-content">
+            <div class="handoff stagger-1">Aligning engineering with global sustainability</div>
+            <div class="section-header stagger-1">
+              <div class="section-tag">02 / Real-World Value</div>
+              <h2>Social Impact & SDG Alignment</h2>
+              <p>Poseidon isn't just hardware; it's a tool for sustainable campus governance, directly addressing NITI Aayog's Sustainable Development Goals.</p>
+            </div>
+            
+            <div class="grid two">
+              <div>
+                <div class="card emphasis stagger-2" style="border-color: var(--blueprint-500); margin-bottom: 20px;">
+                  <h3 style="color: var(--blueprint-600); border-bottom: none;"><i class="fa-solid fa-hand-holding-droplet" style="font-size: 1.5rem;"></i> SDG 6: Clean Water</h3>
+                  <p style="margin: 0;">By enforcing strict automated hysteresis thresholds, we guarantee <strong>zero overflow incidents</strong>, preserving equitable access to clean water for the entire campus.</p>
+                </div>
+                <div class="card emphasis stagger-3" style="border-color: var(--signal-green);">
+                  <h3 style="color: var(--signal-green); border-bottom: none;"><i class="fa-solid fa-leaf" style="font-size: 1.5rem;"></i> SDG 12: Responsible Consumption</h3>
+                  <p style="margin: 0;">We actively monitor motor run-time and calculate exact electricity costs (in ₹), extending equipment lifespan and heavily reducing the campus carbon footprint.</p>
+                </div>
+              </div>
+              <div class="card emphasis stagger-4" style="text-align: center; display: flex; flex-direction: column; justify-content: center; background: #e0f2fe; border-color: var(--blueprint-600);">
+                <i class="fa-solid fa-users floating" style="font-size: 4rem; color: var(--blueprint-600); margin-bottom: 20px;"></i>
+                <h3 style="border-bottom: none; justify-content: center;">Community Health & Safety</h3>
+                <p style="margin: 0;">Eliminating tank overflows prevents stagnant water pooling, directly mitigating the breeding grounds for mosquitoes and significantly reducing the risk of vector-borne diseases on campus.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 4: HARDWARE ARCHITECTURE (UPDATED WITH DIAGRAM) -->
+        <section class="slide compact" data-title="Hardware Architecture">
+          <div class="slide-content">
+            <div class="handoff stagger-1">Component Selection & Wiring</div>
+            <div class="section-header stagger-1">
+              <div class="section-tag">03 / Hardware Design</div>
+              <h2>Embedded IoT Architecture</h2>
+              <p>The system is built around an ESP32 edge node safely actuating high-voltage relays based on ultrasonic inputs.</p>
+            </div>
+            
+            <div class="grid two">
+              <div>
+                <div class="card emphasis stagger-2" style="margin-bottom: 15px; padding: 16px 24px;">
+                  <h3 style="border-bottom: none;"><i class="fa-solid fa-microchip"></i> The Edge Node: ESP32</h3>
+                  <p style="font-size: 14px; margin-bottom: 0;">Hosts the web server, handles NTP time-syncs, and uses Non-Volatile Storage (NVS) for persistent logging.</p>
+                </div>
+                <div class="card stagger-3" style="margin-bottom: 15px; padding: 16px 24px;">
+                  <h3 style="border-bottom: none;"><i class="fa-solid fa-satellite-dish"></i> Sensing: HC-SR04</h3>
+                  <p style="font-size: 14px; margin-bottom: 0;">Measures surface distance. Protected by a 1000&Omega; step-down resistor on GPIO 14 to isolate 5V signals.</p>
+                </div>
+                <div class="card stagger-4" style="padding: 16px 24px;">
+                  <h3 style="border-bottom: none;"><i class="fa-solid fa-gears"></i> Actuation Layer</h3>
+                  <p style="font-size: 14px; margin-bottom: 0;"><strong>GPIO 18:</strong> Relay Module for pump isolation.<br><strong>GPIO 5:</strong> Dual-sensory Alarm (Red LED & Buzzer).</p>
+                </div>
+              </div>
+              
+              <!-- CIRCUIT DIAGRAM INSERTION -->
+              <div class="image-display-card stagger-3">
+                <img src="circuit.png" alt="Hardware Circuit Diagram" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIHZpZXdCb3g9IjAgMCAyMDAgMjAwIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI2YxZjVmOSIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iYXJpYWwiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiM2NDc0OGIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiPlBsYWNlIGNpcmN1aXQucG5nIGhlcmU8L3RleHQ+PC9zdmc+'" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 5: LOGIC & HYSTERESIS -->
+        <section class="slide" data-title="Control Logic">
+          <div class="slide-content">
+            <div class="handoff stagger-1">Mathematics & Actuation Triggers</div>
+            <div class="section-header stagger-1">
+              <div class="section-tag">04 / Embedded Software Logic</div>
+              <h2>Telemetry Calculation & Hysteresis Flow</h2>
+              <p>How the ESP32 converts physical distances into actionable logic without rapid-toggling.</p>
+            </div>
+            
+            <div class="er-lanes">
+              <!-- Math Row -->
+              <div class="er-row stagger-2" style="margin-bottom: 20px;">
+                <div class="er-box" style="background: #e2e8f0;">Raw Distance (cm)</div>
+                <span class="flow-arrow">→</span>
+                <div class="er-box emphasis" style="font-size: 14px;">Capacity % = ((400 - Dist) / (400 - 20)) * 100</div>
+                <span class="flow-arrow">→</span>
+                <div class="er-box" style="background: #e2e8f0;">Usable Metric (0 - 100%)</div>
+              </div>
+
+              <!-- Hysteresis Flow -->
+              <div class="er-row stagger-3">
+                <div class="er-box">Capacity &lt; 20%</div>
+                <span class="flow-arrow">→</span>
+                <div class="er-box action">Turn Relay ON</div>
+                <span class="flow-arrow">→</span>
+                <div class="er-box">Water Fills...</div>
+              </div>
+
+              <div class="er-row stagger-3">
+                <div class="er-box">Capacity &gt; 95%</div>
+                <span class="flow-arrow">→</span>
+                <div class="er-box action">Turn Relay OFF</div>
+                <span class="flow-arrow">→</span>
+                <div class="er-box emphasis">Calculate Cost & Vol</div>
+                <span class="flow-arrow">→</span>
+                <div class="er-box action">Save to Flash NVS</div>
+              </div>
+              
+              <div class="er-row stagger-4">
+                <div class="er-box" style="border-color: var(--signal-red);">Capacity &lt; 10% OR &gt; 100%</div>
+                <span class="flow-arrow">→</span>
+                <div class="er-box action" style="background: #fee2e2; color: var(--signal-red);">Trigger Buzzer & Red LED</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 6: DATA ANALYTICS & DASHBOARD (UPDATED WITH DIAGRAM) -->
+        <section class="slide" data-title="Web Analytics">
+          <div class="slide-content">
+            <div class="handoff stagger-1">Asynchronous Web Technologies</div>
+            <div class="section-header stagger-1">
+              <div class="section-tag">05 / The IoT Dashboard</div>
+              <h2>Real-Time Telemetry & Edge AI Insights</h2>
+              <p>The dashboard relies on a seamless JSON payload fetched via AJAX, rendering complex analytics locally.</p>
+            </div>
+            
+            <div class="grid two">
+              <div>
+                <div class="card stagger-2" style="margin-bottom: 15px; padding: 16px 24px;">
+                  <h3 style="color: var(--blueprint-600); border-bottom: none;"><i class="fa-solid fa-chart-line"></i> Chart.js Integration</h3>
+                  <p style="font-size: 14px; margin-bottom: 0;">Live plotting of water capacity over customizable timeframes (5m, 30m, 24h) directly in the browser.</p>
+                </div>
+                <div class="card stagger-3" style="margin-bottom: 15px; padding: 16px 24px;">
+                  <h3 style="color: var(--blueprint-600); border-bottom: none;"><i class="fa-solid fa-database"></i> NVS Lifetime Metrics</h3>
+                  <p style="font-size: 14px; margin-bottom: 0;">Displays all-time water pumped, motor wear cycles, and precise lifetime electricity costs (in ₹) saved in ROM.</p>
+                </div>
+                <div class="card stagger-4" style="padding: 16px 24px;">
+                  <h3 style="color: var(--blueprint-600); border-bottom: none;"><i class="fa-solid fa-robot"></i> Edge AI Diagnostics</h3>
+                  <p style="font-size: 14px; margin-bottom: 0;">A local JS engine analyzes the JSON payload to generate plain-English diagnostic reports, bypassing external API limits.</p>
+                </div>
+              </div>
+
+              <!-- FRONTEND DASHBOARD INSERTION -->
+              <div class="image-display-card stagger-3">
+                 <img src="frontend.png" alt="Dashboard Frontend Interface" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIHZpZXdCb3g9IjAgMCAyMDAgMjAwIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI2YxZjVmOSIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iYXJpYWwiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiM2NDc0OGIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiPlBsYWNlIGZyb250ZW5kLnBuZyBoZXJlPC90ZXh0Pjwvc3ZnPg=='" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 7: LIVE SIMULATION -->
+        <section class="slide" data-title="Live Simulation">
+          <div class="slide-content">
+            <div class="handoff stagger-1">Interactive Demonstration</div>
+            <div class="section-header stagger-1">
+              <div class="section-tag">06 / System Simulation</div>
+              <h2>Real-Time Hysteresis & Pumping Execution</h2>
+              <p>Watch the embedded logic in action. The pump engages at 20% and auto-secures at 95%.</p>
+            </div>
+            <div class="sim-frame stagger-2">
+              <!-- Canvas for custom animation -->
+              <canvas id="simCanvas" width="1000" height="380"></canvas>
+              <div class="sim-caption">Live Canvas Simulation: 400cm Tank Logic. Auto-Triggering Relay at thresholds.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 8: SUMMARY -->
+        <section class="slide" data-title="Conclusion">
+            <div class="slide-content" style="text-align: center;">
+              <div class="eyebrow stagger-1" style="margin-bottom: 20px;">Conclusion</div>
+              <h1 class="stagger-2" style="font-size: 3.5rem; color: var(--blueprint-600);">Ready for Deployment</h1>
+              <p class="lead stagger-3" style="max-width: 800px; margin: 0 auto;">
+                Poseidon bridges the gap between hardware automation and advanced web analytics. By combining industrial-grade relay isolation with persistent flash memory logging and an Edge-AI driven dashboard, the prototype proves to be a highly scalable, economically viable solution.
+              </p>
+              <div class="stagger-4" style="margin-top: 40px;">
+                <span class="brand-chip" style="font-size: 1.2rem; padding: 12px 24px;">Q & A</span>
+              </div>
+            </div>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- JAVASCRIPT FOR SLIDER & WATER ANIMATION -->
+    <script>
+      // --- SLIDER LOGIC ---
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const slideTitle = document.getElementById('slideTitle');
+      const slideIndex = document.getElementById('slideIndex');
+      const slideTotal = document.getElementById('slideTotal');
+      let current = 0;
+      let wheelLocked = false;
+
+      const updateUI = () => {
+        slides.forEach((slide, i) => {
+          slide.classList.toggle('active', i === current);
+        });
+        const title = slides[current]?.dataset.title || `Slide ${current + 1}`;
+        slideTitle.textContent = title;
+        slideIndex.textContent = `${current + 1}`;
+        slideTotal.textContent = `${slides.length}`;
+      };
+
+      const goTo = (index) => {
+        if (index < 0 || index >= slides.length) return;
+        current = index;
+        updateUI();
+      };
+
+      const next = () => goTo(Math.min(slides.length - 1, current + 1));
+      const prev = () => goTo(Math.max(0, current - 1));
+
+      const handleKey = (event) => {
+        if (event.code === 'ArrowRight' || event.code === 'Space' || event.code === 'PageDown') {
+          event.preventDefault(); next();
+        }
+        if (event.code === 'ArrowLeft' || event.code === 'PageUp') {
+          event.preventDefault(); prev();
+        }
+      };
+
+      const handleWheel = (event) => {
+        if (wheelLocked) return;
+        wheelLocked = true;
+        if (event.deltaY > 0) next();
+        if (event.deltaY < 0) prev();
+        setTimeout(() => { wheelLocked = false; }, 550);
+      };
+
+      updateUI();
+      window.addEventListener('keydown', handleKey);
+      window.addEventListener('wheel', handleWheel, { passive: true });
+
+      // --- CUSTOM WATER TANK HYSTERESIS ANIMATION ---
+      const initSimulation = () => {
+        const canvas = document.getElementById('simCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const WIDTH = canvas.width;
+        const HEIGHT = canvas.height;
+        
+        // Tank Dimensions
+        const TANK_W = 180;
+        const TANK_H = 260;
+        const TANK_X = (WIDTH / 2) - (TANK_W / 2);
+        const TANK_Y = 60;
+        
+        // Colors
+        const C_BG = '#0f172a';
+        const C_TANK_BORDER = '#cbd5e1';
+        const C_WATER = '#0284c7';
+        const C_TEXT = '#f8fafc';
+        const C_GREEN = '#10b981';
+        const C_RED = '#ef4444';
+        const C_GRAY = '#64748b';
+
+        // State Variables
+        let capacity = 50.0; // Starts at 50%
+        let isPumping = false;
+        let alarm = false;
+        let cycles = 12;
+
+        const updateSim = () => {
+          // Simulate consumption (water dropping)
+          if (!isPumping) {
+            capacity -= 0.15; // Slow drain
+          } else {
+            capacity += 0.4;  // Fast fill
+          }
+
+          // Hysteresis Logic (Matches C++ Code)
+          if (capacity <= 20 && !isPumping) {
+            isPumping = true;
+            cycles++;
+          }
+          if (capacity >= 95 && isPumping) {
+            isPumping = false;
+          }
+
+          // Alarm Logic
+          alarm = (capacity <= 10 || capacity >= 100);
+
+          // Constrain limits for visual safety
+          if(capacity < 0) capacity = 0;
+          if(capacity > 100) capacity = 100;
+        };
+
+        const drawSim = () => {
+          // Clear BG
+          ctx.fillStyle = C_BG;
+          ctx.fillRect(0, 0, WIDTH, HEIGHT);
+          
+          // Draw Info Panel Left (Sensor Data)
+          ctx.fillStyle = C_TEXT;
+          ctx.font = 'bold 18px "Space Mono"';
+          ctx.textAlign = 'left';
+          ctx.fillText("SENSOR TELEMETRY", 100, 100);
+          ctx.font = '14px "Space Mono"';
+          ctx.fillStyle = '#94a3b8';
+          let distCm = 400 - ((capacity / 100) * 380); // Reverse math
+          ctx.fillText(`Raw Dist : ${distCm.toFixed(1)} cm`, 100, 130);
+          ctx.fillText(`Target   : 20% - 95%`, 100, 160);
+          
+          // Draw Info Panel Right (Actuators & NVS)
+          ctx.textAlign = 'right';
+          ctx.fillStyle = C_TEXT;
+          ctx.font = 'bold 18px "Space Mono"';
+          ctx.fillText("ACTUATORS & NVS", WIDTH - 100, 100);
+          
+          // Relay Indicator
+          ctx.font = '16px "Space Mono"';
+          ctx.fillStyle = isPumping ? C_GREEN : C_GRAY;
+          ctx.fillText(`RELAY / PUMP : ${isPumping ? 'ON (FILLING)' : 'OFF (STANDBY)'}`, WIDTH - 100, 130);
+          
+          // Alarm Indicator
+          ctx.fillStyle = alarm ? C_RED : C_GRAY;
+          ctx.fillText(`BUZZER ALARM : ${alarm ? 'ACTIVE!' : 'SILENT'}`, WIDTH - 100, 160);
+
+          // NVS Data
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillText(`NVS Lifetime Cycles : ${cycles}`, WIDTH - 100, 200);
+
+          // --- DRAW TANK ---
+          // Tank Outline
+          ctx.strokeStyle = C_TANK_BORDER;
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.moveTo(TANK_X, TANK_Y);
+          ctx.lineTo(TANK_X, TANK_Y + TANK_H);
+          ctx.lineTo(TANK_X + TANK_W, TANK_Y + TANK_H);
+          ctx.lineTo(TANK_X + TANK_W, TANK_Y);
+          ctx.stroke();
+
+          // Threshold Markers
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+          ctx.setLineDash([5, 5]);
+          // 95% line
+          let y95 = TANK_Y + TANK_H - (TANK_H * 0.95);
+          ctx.beginPath(); ctx.moveTo(TANK_X - 20, y95); ctx.lineTo(TANK_X + TANK_W + 20, y95); ctx.stroke();
+          ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'right'; ctx.font = '12px Arial'; ctx.fillText('95% (OFF)', TANK_X - 25, y95 + 4);
+          
+          // 20% line
+          let y20 = TANK_Y + TANK_H - (TANK_H * 0.20);
+          ctx.beginPath(); ctx.moveTo(TANK_X - 20, y20); ctx.lineTo(TANK_X + TANK_W + 20, y20); ctx.stroke();
+          ctx.fillText('20% (ON)', TANK_X - 25, y20 + 4);
+          ctx.setLineDash([]); // reset
+
+          // Draw Water
+          let waterH = (capacity / 100) * TANK_H;
+          let waterY = TANK_Y + TANK_H - waterH;
+          
+          ctx.fillStyle = C_WATER;
+          // slight animation for water surface
+          ctx.globalAlpha = 0.8;
+          ctx.fillRect(TANK_X + 3, waterY, TANK_W - 6, waterH - 3);
+          ctx.globalAlpha = 1.0;
+
+          // Draw Capacity Text inside Tank
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 28px "Space Mono"';
+          ctx.textAlign = 'center';
+          // Ensure text stays visible
+          let textY = capacity > 30 ? waterY + (waterH/2) + 10 : TANK_Y + TANK_H - 30;
+          ctx.fillText(`${capacity.toFixed(1)}%`, TANK_X + (TANK_W/2), textY);
+
+          // Flow animation if pumping
+          if (isPumping) {
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(TANK_X + 20, TANK_Y - 20, 15, waterY - TANK_Y + 20); // water falling from pipe
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(TANK_X - 10, TANK_Y - 30, 45, 15); // Pipe
+          }
+        };
+
+        const loop = () => {
+          if(slides[6].classList.contains('active')) {
+            updateSim();
+            drawSim();
+          }
+          requestAnimationFrame(loop);
+        };
+        
+        loop();
+      };
+
+      initSimulation();
+    </script>
+  </body>
+</html>
